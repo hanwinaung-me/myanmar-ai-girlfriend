@@ -1,0 +1,45 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Generate complete Android project
+        working-directory: app
+        run: flutter create . --platforms=android
+
+      - name: Apply app manifest
+        run: cp build_support/AndroidManifest.xml app/android/app/src/main/AndroidManifest.xml
+
+      - name: Install Flutter packages
+        working-directory: app
+        run: flutter pub get
+
+      - name: Build release APK
+        working-directory: app
+        run: flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: myanmar-ai-girlfriend-release-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
